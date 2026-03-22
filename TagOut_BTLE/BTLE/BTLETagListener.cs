@@ -13,6 +13,10 @@ namespace TagOut_BTLE.BTLE
 
     struct TagInfo
     {
+        /// <summary>
+        /// Timestamp this tag was seen.
+        /// </summary>
+        public DateTimeOffset Timestamp;
 
         /// <summary>
         /// Reported battery level of the tag.
@@ -31,14 +35,13 @@ namespace TagOut_BTLE.BTLE
         public string EphemeralIdentifier;
 
         /// <summary>
-        /// RSSI (signal strength) of the tag advertisement, in percent (0 - 100).
+        /// RSSI (signal strength) of the tag advertisement, in dDm.
         /// </summary>
         public int RSSI;
-        public int RSSIdBm;
 
         public override string ToString()
         {
-            return $"Tag (Battery: {BatteryLevel}, UnwantedTracking: {UnwantedTrackingProtectionEnabled}, EphemeralId: {EphemeralIdentifier}, RSSI: {RSSI}% ({RSSIdBm} dBm)";
+            return $"Tag (Battery: {BatteryLevel}, UnwantedTracking: {UnwantedTrackingProtectionEnabled}, EphemeralId: {EphemeralIdentifier}, RSSI: {RSSI} dBm";
         }
     }
 
@@ -80,7 +83,7 @@ namespace TagOut_BTLE.BTLE
             watcher?.Stop();
         }
 
-        public delegate void OnTagFoundHandler(DateTimeOffset timestamp, TagInfo tag);
+        public delegate void OnTagFoundHandler(TagInfo tag);
         public event OnTagFoundHandler? OnTagFound;
 
         private void OnAdvertisementReceived(BluetoothLEAdvertisementWatcher sender, BluetoothLEAdvertisementReceivedEventArgs args)
@@ -121,22 +124,14 @@ namespace TagOut_BTLE.BTLE
 
                 TagInfo tag = new TagInfo
                 {
+                    Timestamp = args.Timestamp,
                     BatteryLevel = batteryLevel,
                     UnwantedTrackingProtectionEnabled = unwantedTrackingEnabled,
                     EphemeralIdentifier = BitConverter.ToString(ephemeralId),
-                    RSSIdBm = args.RawSignalStrengthInDBm,
-                    RSSI = RssiToPercent(args.RawSignalStrengthInDBm),
+                    RSSI = args.RawSignalStrengthInDBm,
                 };
-                OnTagFound?.Invoke(args.Timestamp, tag);
+                OnTagFound?.Invoke(tag);
             }
-        }
-
-        private int RssiToPercent(int rssi, int minRssi = -100, int maxRssi = -50)
-        {
-            if (rssi <= minRssi) return 0;
-            if (rssi >= maxRssi) return 100;
-
-            return (int)((rssi - minRssi) * 100.0 / (maxRssi - minRssi));
         }
 
         private BluetoothLEAdvertisementWatcher watcher;

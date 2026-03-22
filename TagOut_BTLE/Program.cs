@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using TagOut_BTLE.BTLE;
 
 namespace TagOut_BTLE
 {
@@ -13,17 +12,8 @@ namespace TagOut_BTLE
         {
             AllocConsole();
 
-            BTLETagListener tagListener = new BTLETagListener();
-            tagListener.OnTagFound += (timestamp, tag) =>
-            {
-                Console.WriteLine(tag.ToString());
-            };
-            tagListener.Start();
-
             ApplicationConfiguration.Initialize();
             Application.Run(new MainForm());
-
-            tagListener.Dispose();
         }
 
         [STAThread]
